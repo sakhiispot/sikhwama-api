@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sikhwama Admin</title>
+<style>
+  :root { --green:#1b5e20; --green2:#e8f5e9; --bg:#f6f7f6; --card:#fff; --text:#1d1f1d; --muted:#667066; --line:#e3e7e3; --red:#b3261e; --amber:#a15c00; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--text); font-size:14px; }
+  button { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--line); background:#fff; padding:6px 12px; }
+  button.primary { background:var(--green); color:#fff; border-color:var(--green); }
+  button.danger { color:var(--red); border-color:#f0c9c6; }
+  button:disabled { opacity:.5; cursor:default; }
+  input, select, textarea { font:inherit; padding:7px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .hidden { display:none !important; }
+  /* login */
+  #login { max-width:380px; margin:12vh auto; background:var(--card); padding:32px; border-radius:16px; border:1px solid var(--line); }
+  #login h1 { margin:0 0 4px; color:var(--green); }
+  #login input { width:100%; margin:6px 0 12px; }
+  #login button { width:100%; padding:10px; }
+  .error { color:var(--red); min-height:20px; }
+  /* layout */
+  header { display:flex; align-items:center; gap:16px; padding:12px 24px; background:var(--green); color:#fff; }
+  header h1 { font-size:18px; margin:0; }
+  header .spacer { flex:1; }
+  header button { background:transparent; color:#fff; border-color:rgba(255,255,255,.5); }
+  .env { padding:2px 8px; border-radius:10px; font-size:12px; font-weight:600; background:#fff; color:var(--green); }
+  .env.dev { background:#ffe082; color:#5d4000; }
+  nav { display:flex; gap:4px; padding:8px 24px 0; background:#fff; border-bottom:1px solid var(--line); overflow-x:auto; }
+  nav button { border:none; border-bottom:3px solid transparent; border-radius:0; padding:10px 14px; background:none; color:var(--muted); white-space:nowrap; }
+  nav button.active { color:var(--green); border-bottom-color:var(--green); font-weight:600; }
+  main { padding:24px; max-width:1200px; margin:0 auto; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .card .label { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em; }
+  .card .value { font-size:26px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+  .panel h2 { font-size:16px; margin:0 0 12px; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; align-items:center; }
+  .toolbar input[type=search] { min-width:240px; flex:1; max-width:360px; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.actions { white-space:nowrap; text-align:right; }
+  td.actions button { padding:4px 10px; margin-left:4px; }
+  .chip { display:inline-block; padding:2px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .chip.pending { background:#fff3e0; color:var(--amber); }
+  .chip.confirmed, .chip.approved, .chip.active { background:var(--green2); color:var(--green); }
+  .chip.rejected, .chip.off { background:#fdecea; color:var(--red); }
+  .chip.repaid { background:#e3f2fd; color:#0d47a1; }
+  .muted { color:var(--muted); }
+  .empty { color:var(--muted); text-align:center; padding:24px; }
+  .bar { height:8px; background:var(--green); border-radius:4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  @media (max-width:800px) { .grid2 { grid-template-columns:1fr; } .hide-sm { display:none; } }
+  dialog { border:none; border-radius:16px; padding:24px; width:min(440px,92vw); }
+  dialog::backdrop { background:rgba(0,0,0,.35); }
+  dialog label { display:block; margin:10px 0 4px; color:var(--muted); font-size:13px; }
+  dialog input, dialog select, dialog textarea { width:100%; }
+  dialog .buttons { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#323232; color:#fff; padding:10px 18px; border-radius:8px; opacity:0; transition:opacity .2s; pointer-events:none; }
+  #toast.show { opacity:1; }
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<section id="login" class="hidden">
+  <h1>Sikhwama Admin</h1>
+  <p class="muted">Administrators only. <span id="loginEnv" class="env"></span></p>
+  <form id="loginForm">
+    <label>Email<input id="email" type="email" required autocomplete="username"></label>
+    <label>Password<input id="password" type="password" required autocomplete="current-password"></label>
+    <div id="loginError" class="error"></div>
+    <button class="primary" type="submit">Sign in</button>
+  </form>
+</section>
+
+<!-- ===================== APP ===================== -->
+<section id="app" class="hidden">
+  <header>
+    <h1>Sikhwama Admin</h1>
+    <span id="envBadge" class="env"></span>
+    <span class="spacer"></span>
+    <span id="who"></span>
+    <button id="logout">Sign out</button>
+  </header>
+  <nav id="tabs">
+    <button data-tab="overview" class="active">Overview</button>
+    <button data-tab="users">Users</button>
+    <button data-tab="groups">Stokvels</button>
+    <button data-tab="payments">Payments</button>
+    <button data-tab="requests">Loans &amp; payouts</button>
+    <button data-tab="content">Content &amp; settings</button>
+    <button data-tab="audit">Audit log</button>
+  </nav>
+  <main>
+    <!-- Overview -->
+    <div data-view="overview">
+      <div class="cards" id="statCards"></div>
+      <div class="grid2">
+        <div class="panel"><h2>Stokvels by balance</h2><div id="topGroups"></div></div>
+        <div class="panel"><h2>Recent admin actions</h2><div id="recentAudit"></div></div>
+      </div>
+    </div>
+
+    <!-- Users -->
+    <div data-view="users" class="hidden">
+      <div class="panel">
+        <div class="toolbar"><input type="search" id="userSearch" placeholder="Search name or email…"></div>
+        <table><thead><tr><th>Name</th><th>Email</th><th class="hide-sm">Stokvels</th><th class="hide-sm">Joined</th><th></th></tr></thead>
+        <tbody id="usersBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Groups -->
+    <div data-view="groups" class="hidden">
+      <div class="panel">
+        <div class="toolbar"><input type="search" id="groupSearch" placeholder="Search stokvel name or invite code…"></div>
+        <table><thead><tr><th>Stokvel</th><th>Invite code</th><th class="num">Members</th><th class="num">Monthly</th><th class="num">Balance</th><th class="hide-sm">Chairperson</th><th></th></tr></thead>
+        <tbody id="groupsBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Payments -->
+    <div data-view="payments" class="hidden">
+      <div class="panel">
+        <div class="toolbar">
+          <input type="search" id="paySearch" placeholder="Search member…">
+          <select id="payStatus"><option value="">All statuses</option><option>pending</option><option>confirmed</option><option>rejected</option></select>
+          <select id="payGroup"><option value="">All stokvels</option></select>
+        </div>
+        <table><thead><tr><th>Member</th><th>Stokvel</th><th>Type</th><th>Month</th><th class="num">Amount</th><th>Status</th><th class="hide-sm">Recorded</th><th></th></tr></thead>
+        <tbody id="payBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Requests -->
+    <div data-view="requests" class="hidden">
+      <div class="panel">
+        <div class="toolbar">
+          <select id="reqType"><option value="">All types</option><option>payout</option><option>loan</option><option>withdrawal</option></select>
+          <select id="reqStatus"><option value="">All statuses</option><option>pending</option><option>approved</option><option>rejected</option></select>
+        </div>
+        <table><thead><tr><th>Type</th><th>To</th><th>Stokvel</th><th class="num">Amount</th><th>Status</th><th>Approvals</th><th class="hide-sm">Reason</th></tr></thead>
+        <tbody id="reqBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Content & settings -->
+    <div data-view="content" class="hidden">
+      <div class="panel">
+        <h2>App settings <span class="muted" style="font-weight:normal">(the mobile app updates instantly)</span></h2>
+        <form id="settingsForm" class="toolbar" style="align-items:flex-end">
+          <label>Maintenance mode<br>
+            <select id="setMaintenance"><option value="false">Off</option><option value="true">On – show warning in app</option></select></label>
+          <label style="flex:1">Maintenance message<br><input id="setMaintenanceMsg" style="width:100%" placeholder="e.g. Upgrades tonight 20:00–21:00"></label>
+          <label>Support phone<br><input id="setSupport" placeholder="+268 7..."></label>
+          <button class="primary" type="submit">Save settings</button>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="toolbar"><h2 style="margin:0;flex:1">Announcements</h2><button class="primary" id="newAnnouncement">+ New announcement</button></div>
+        <table><thead><tr><th>Title</th><th>Message</th><th>Shown in app</th><th class="hide-sm">Created</th><th></th></tr></thead>
+        <tbody id="annBody"></tbody></table>
+      </div>
+    </div>
+
+    <!-- Audit -->
+    <div data-view="audit" class="hidden">
+      <div class="panel">
+        <div class="toolbar"><input type="search" id="auditSearch" placeholder="Search admin, action or target…"></div>
+        <table><thead><tr><th>When</th><th>Admin</th><th>Action</th><th>Target</th><th class="hide-sm">Details</th></tr></thead>
+        <tbody id="auditBody"></tbody></table>
+      </div>
+    </div>
+  </main>
+</section>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"><h2 id="dlgTitle" style="margin-top:0"></h2><div id="dlgFields"></div>
+  <div class="buttons"><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary" id="dlgOk">Save</button></div></form></dialog>
+<div id="toast"></div>
+
+<script type="module">
+/* =====================================================================
+   Sikhwama Admin Dashboard
+   Vanilla JavaScript + Firebase JavaScript SDK v13. Connects directly to
+   the same Firebase project as the mobile app (no server in between).
+   ===================================================================== */
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import {
+  getFirestore, collection, doc, onSnapshot, query, orderBy, limit,
+  addDoc, setDoc, updateDoc, deleteDoc, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js';
+
+/* ---------- 1. ENVIRONMENTS: paste your Firebase web config here ----------
+   prod = the live project. dev = a separate test project (optional).
+   Open the dashboard with ?env=dev to use the dev project.            */
+const FIREBASE_CONFIGS = {
+  prod: {
+    apiKey: 'AIzaSyA-6sRicMyDZ1lqBXUMyGVTqtq0XVTLIgg',
+    authDomain: 'sikhwama-1f2b2.firebaseapp.com',
+    projectId: 'sikhwama-1f2b2',
+    storageBucket: 'sikhwama-1f2b2.firebasestorage.app',
+    messagingSenderId: '1003007765366',
+    appId: '1:1003007765366:web:c052e868afe18c8c072857',
+  },
+  dev: {
+    apiKey: 'PASTE dev apiKey',
+    authDomain: 'PASTE dev authDomain',
+    projectId: 'PASTE dev projectId',
+    storageBucket: 'PASTE dev storageBucket',
+    messagingSenderId: 'PASTE dev messagingSenderId',
+    appId: 'PASTE dev appId',
+  },
+};
+const wantDev = new URLSearchParams(location.search).get('env') === 'dev';
+const devReady = !FIREBASE_CONFIGS.dev.apiKey.startsWith('PASTE');
+const ENV = wantDev && devReady ? 'dev' : 'prod';
+
+const app = initializeApp(FIREBASE_CONFIGS[ENV]);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* ---------- helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (cents) => 'E' + ((cents || 0) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const when = (ts) => (ts && ts.toDate ? ts.toDate().toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+const chip = (s) => `<span class="chip ${esc(s)}">${esc(s)}</span>`;
+const has = (text, q) => String(text || '').toLowerCase().includes(q);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
+['loginEnv', 'envBadge'].forEach((id) => { $(id).textContent = ENV.toUpperCase(); $(id).classList.toggle('dev', ENV === 'dev'); });
+if (wantDev && !devReady) setTimeout(() => toast('Dev project not configured – using PROD'), 500);
+
+/** Simple form dialog. fields: [{name,label,type,value,options}] -> values or null */
+function formDialog(title, fields, okLabel = 'Save') {
+  $('dlgTitle').textContent = title;
+  $('dlgOk').textContent = okLabel;
+  $('dlgFields').innerHTML = fields.map((f) => {
+    const v = esc(f.value ?? '');
+    if (f.type === 'select') {
+      return `<label>${esc(f.label)}<select name="${f.name}">${f.options.map((o) => `<option value="${esc(o[0])}" ${String(o[0]) === String(f.value) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>`;
+    }
+    if (f.type === 'textarea') return `<label>${esc(f.label)}<textarea name="${f.name}" rows="4" required>${v}</textarea></label>`;
+    return `<label>${esc(f.label)}<input name="${f.name}" type="${f.type || 'text'}" value="${v}" ${f.step ? `step="${f.step}"` : ''} required></label>`;
+  }).join('');
+  return new Promise((resolve) => {
+    const dlg = $('dlg');
+    dlg.onclose = () => {
+      if (dlg.returnValue !== 'ok') return resolve(null);
+      resolve(Object.fromEntries(new FormData($('dlgForm'))));
+    };
+    dlg.returnValue = '';
+    dlg.showModal();
+  });
+}
+
+/* ---------- audit log: every admin change is recorded ---------- */
+async function logAction(action, target, details = '') {
+  await addDoc(collection(db, 'auditLogs'), {
+    adminUid: auth.currentUser.uid,
+    adminEmail: auth.currentUser.email,
+    action, target, details: String(details).slice(0, 500),
+    env: ENV,
+    at: serverTimestamp(),
+  });
+}
+async function adminWrite(fn, action, target, details, okMsg) {
+  try { await fn(); await logAction(action, target, details); toast(okMsg || 'Saved'); }
+  catch (e) { console.error(e); toast('Failed: ' + (e.code || e.message)); }
+}
+
+/* ---------- state + real-time listeners ---------- */
+const S = { users: [], groups: [], payments: new Map(), requests: new Map(), audit: [], announcements: [], config: {} };
+let unsubs = [];
+let groupUnsubs = new Map();
+
+function listen() {
+  unsubs.push(onSnapshot(collection(db, 'users'), (s) => { S.users = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }));
+  unsubs.push(onSnapshot(collection(db, 'groups'), (s) => {
+    S.groups = s.docs.map((d) => ({ id: d.id, ...d.data() }));
+    syncGroupListeners();
+    render();
+  }));
+  unsubs.push(onSnapshot(query(collection(db, 'auditLogs'), orderBy('at', 'desc'), limit(200)), (s) => { S.audit = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }));
+  unsubs.push(onSnapshot(query(collection(db, 'announcements'), orderBy('createdAt', 'desc')), (s) => { S.announcements = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }));
+  unsubs.push(onSnapshot(doc(db, 'config', 'app'), (s) => { S.config = s.data() || {}; fillSettings(); }));
+}
+/** one live listener per stokvel for its payments and requests */
+function syncGroupListeners() {
+  const ids = new Set(S.groups.map((g) => g.id));
+  for (const [id, offs] of groupUnsubs) if (!ids.has(id)) { offs.forEach((u) => u()); groupUnsubs.delete(id); S.payments.delete(id); S.requests.delete(id); }
+  for (const id of ids) {
+    if (groupUnsubs.has(id)) continue;
+    groupUnsubs.set(id, [
+      onSnapshot(collection(db, 'groups', id, 'contributions'), (s) => { S.payments.set(id, s.docs.map((d) => ({ id: d.id, groupId: id, ...d.data() }))); render(); }),
+      onSnapshot(collection(db, 'groups', id, 'requests'), (s) => { S.requests.set(id, s.docs.map((d) => ({ id: d.id, groupId: id, ...d.data() }))); render(); }),
+    ]);
+  }
+}
+function stopListening() {
+  unsubs.forEach((u) => u()); unsubs = [];
+  groupUnsubs.forEach((offs) => offs.forEach((u) => u())); groupUnsubs = new Map();
+}
+
+/* ---------- rendering ---------- */
+let tab = 'overview';
+let renderQueued = false;
+function render() { if (!renderQueued) { renderQueued = true; requestAnimationFrame(() => { renderQueued = false; draw(); }); } }
+const groupName = (id) => (S.groups.find((g) => g.id === id) || {}).name || '—';
+const allPayments = () => [...S.payments.values()].flat();
+const allRequests = () => [...S.requests.values()].flat();
+const sortNew = (a, b) => ((b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+function draw() {
+  ({ overview: drawOverview, users: drawUsers, groups: drawGroups, payments: drawPayments, requests: drawRequests, content: drawContent, audit: drawAudit })[tab]();
+}
+
+function drawOverview() {
+  const pays = allPayments(); const reqs = allRequests();
+  const total = S.groups.reduce((s, g) => s + (g.balanceCents || 0), 0);
+  const stats = [
+    ['Users', S.users.length], ['Stokvels', S.groups.length], ['Money held', money(total)],
+    ['Pending payments', pays.filter((p) => p.status === 'pending').length],
+    ['Pending requests', reqs.filter((r) => r.status === 'pending').length],
+    ['Active loans', reqs.filter((r) => r.type === 'loan' && r.status === 'approved' && r.loanStatus !== 'repaid').length],
+  ];
+  $('statCards').innerHTML = stats.map(([l, v]) => `<div class="card"><div class="label">${l}</div><div class="value">${esc(v)}</div></div>`).join('');
+  const top = [...S.groups].sort((a, b) => (b.balanceCents || 0) - (a.balanceCents || 0)).slice(0, 8);
+  const max = Math.max(1, ...top.map((g) => g.balanceCents || 0));
+  $('topGroups').innerHTML = top.length ? top.map((g) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between"><span>${esc(g.name)}</span><b>${money(g.balanceCents)}</b></div><div class="bar" style="width:${Math.max(2, (g.balanceCents || 0) / max * 100)}%"></div></div>`).join('') : '<div class="empty">No stokvels yet</div>';
+  $('recentAudit').innerHTML = S.audit.length ? S.audit.slice(0, 8).map((a) => `<div style="margin:6px 0"><b>${esc(a.action)}</b> · ${esc(a.target)}<br><span class="muted">${esc(a.adminEmail)} · ${when(a.at)}</span></div>`).join('') : '<div class="empty">No admin actions yet</div>';
+}
+
+function drawUsers() {
+  const q = $('userSearch').value.trim().toLowerCase();
+  const rows = S.users.filter((u) => !q || has(u.name, q) || has(u.email, q));
+  $('usersBody').innerHTML = rows.length ? rows.map((u) => {
+    const count = S.groups.filter((g) => (g.memberIds || []).includes(u.id)).length;
+    return `<tr><td>${esc(u.name)}</td><td>${esc(u.email)}</td><td class="hide-sm">${count}</td><td class="hide-sm">${when(u.createdAt)}</td>
+      <td class="actions"><button data-act="editUser" data-id="${u.id}">Edit</button><button class="danger" data-act="delUser" data-id="${u.id}">Delete</button></td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">No users found</td></tr>';
+}
+
+function drawGroups() {
+  const q = $('groupSearch').value.trim().toLowerCase();
+  const rows = S.groups.filter((g) => !q || has(g.name, q) || has(g.inviteCode, q));
+  $('groupsBody').innerHTML = rows.length ? rows.map((g) => {
+    const chairId = Object.entries(g.roles || {}).find(([, r]) => r === 'chair')?.[0];
+    return `<tr><td><b>${esc(g.name)}</b></td><td><code>${esc(g.inviteCode)}</code></td><td class="num">${(g.memberIds || []).length}</td>
+      <td class="num">${money(g.contributionCents)}</td><td class="num"><b>${money(g.balanceCents)}</b></td><td class="hide-sm">${esc((g.memberNames || {})[chairId] || '—')}</td>
+      <td class="actions"><button data-act="editGroup" data-id="${g.id}">Edit</button><button class="danger" data-act="delGroup" data-id="${g.id}">Delete</button></td></tr>`;
+  }).join('') : '<tr><td colspan="7" class="empty">No stokvels found</td></tr>';
+}
+
+function drawPayments() {
+  const sel = $('payGroup'); const current = sel.value;
+  sel.innerHTML = '<option value="">All stokvels</option>' + S.groups.map((g) => `<option value="${g.id}">${esc(g.name)}</option>`).join('');
+  sel.value = current;
+  const q = $('paySearch').value.trim().toLowerCase(); const st = $('payStatus').value; const gid = sel.value;
+  const rows = allPayments().filter((p) => (!q || has(p.memberName, q)) && (!st || p.status === st) && (!gid || p.groupId === gid)).sort(sortNew);
+  $('payBody').innerHTML = rows.length ? rows.map((p) => `<tr><td>${esc(p.memberName)}</td><td>${esc(groupName(p.groupId))}</td>
+    <td>${p.kind === 'loan_repayment' ? 'Loan repayment' : 'Contribution'}</td><td>${esc(p.period)}</td><td class="num">${money(p.amountCents)}</td>
+    <td>${chip(p.status)}</td><td class="hide-sm">${when(p.createdAt)}</td>
+    <td class="actions">${p.status === 'pending' ? `<button class="danger" data-act="delPayment" data-gid="${p.groupId}" data-id="${p.id}">Remove</button>` : ''}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="empty">No payments match</td></tr>';
+}
+
+function drawRequests() {
+  const t = $('reqType').value; const st = $('reqStatus').value;
+  const rows = allRequests().filter((r) => (!t || r.type === t) && (!st || r.status === st)).sort(sortNew);
+  $('reqBody').innerHTML = rows.length ? rows.map((r) => `<tr><td>${esc(r.type)}</td><td>${esc(r.beneficiaryName)}</td><td>${esc(groupName(r.groupId))}</td>
+    <td class="num">${money(r.amountCents)}</td><td>${chip(r.loanStatus === 'repaid' ? 'repaid' : r.status)}</td>
+    <td>${(r.approvals || []).length} / ${r.approvalsRequired || '?'}</td><td class="hide-sm">${esc(r.reason)}</td></tr>`).join('')
+    : '<tr><td colspan="7" class="empty">No requests match</td></tr>';
+}
+
+function drawContent() {
+  $('annBody').innerHTML = S.announcements.length ? S.announcements.map((a) => `<tr><td><b>${esc(a.title)}</b></td><td>${esc(a.message)}</td>
+    <td>${chip(a.active ? 'active' : 'off')}</td><td class="hide-sm">${when(a.createdAt)}</td>
+    <td class="actions"><button data-act="toggleAnn" data-id="${a.id}">${a.active ? 'Hide' : 'Show'}</button><button data-act="editAnn" data-id="${a.id}">Edit</button><button class="danger" data-act="delAnn" data-id="${a.id}">Delete</button></td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No announcements yet</td></tr>';
+}
+function fillSettings() {
+  $('setMaintenance').value = String(!!S.config.maintenance);
+  $('setMaintenanceMsg').value = S.config.maintenanceMessage || '';
+  $('setSupport').value = S.config.supportPhone || '';
+}
+
+function drawAudit() {
+  const q = $('auditSearch').value.trim().toLowerCase();
+  const rows = S.audit.filter((a) => !q || has(a.adminEmail, q) || has(a.action, q) || has(a.target, q));
+  $('auditBody').innerHTML = rows.length ? rows.map((a) => `<tr><td>${when(a.at)}</td><td>${esc(a.adminEmail)}</td><td><b>${esc(a.action)}</b></td><td>${esc(a.target)}</td><td class="hide-sm muted">${esc(a.details)}</td></tr>`).join('')
+    : '<tr><td colspan="5" class="empty">No entries</td></tr>';
+}
+
+/* ---------- actions (Create / Edit / Delete) ---------- */
+const actions = {
+  async editUser(id) {
+    const u = S.users.find((x) => x.id === id);
+    const v = await formDialog('Edit user', [{ name: 'name', label: 'Full name', value: u.name }, { name: 'phone', label: 'Phone', value: u.phone || '-' }]);
+    if (v) adminWrite(() => updateDoc(doc(db, 'users', id), { name: v.name.trim(), phone: v.phone.trim() }), 'Edited user', u.email || id, `name=${v.name}`);
+  },
+  async delUser(id) {
+    const u = S.users.find((x) => x.id === id);
+    if (confirm(`Delete the profile of ${u.name || u.email}?\n(Their login account stays in Firebase Authentication.)`)) {
+      adminWrite(() => deleteDoc(doc(db, 'users', id)), 'Deleted user profile', u.email || id, u.name, 'User profile deleted');
+    }
+  },
+  async editGroup(id) {
+    const g = S.groups.find((x) => x.id === id);
+    const v = await formDialog('Edit stokvel', [
+      { name: 'name', label: 'Name', value: g.name },
+      { name: 'monthly', label: 'Monthly contribution (E)', type: 'number', step: '0.01', value: ((g.contributionCents || 0) / 100).toFixed(2) },
+      { name: 'approvals', label: 'Approvals needed for payouts', type: 'select', value: g.approvalsRequired || 2, options: [[1, '1'], [2, '2'], [3, '3']] },
+    ]);
+    if (!v) return;
+    const cents = Math.round(Number(v.monthly) * 100);
+    if (!(cents > 0)) return toast('Enter a valid amount');
+    adminWrite(() => updateDoc(doc(db, 'groups', id), { name: v.name.trim(), contributionCents: cents, approvalsRequired: Number(v.approvals) }),
+      'Edited stokvel', g.name, `name=${v.name}, monthly=${money(cents)}, approvals=${v.approvals}`);
+  },
+  async delGroup(id) {
+    const g = S.groups.find((x) => x.id === id);
+    if (prompt(`This permanently removes "${g.name}" for all its members.\nType the stokvel name to confirm:`) === g.name) {
+      adminWrite(() => deleteDoc(doc(db, 'groups', id)), 'Deleted stokvel', g.name, `balance was ${money(g.balanceCents)}`, 'Stokvel deleted');
+    }
+  },
+  async delPayment(id, gid) {
+    const p = (S.payments.get(gid) || []).find((x) => x.id === id);
+    if (confirm(`Remove this pending payment of ${money(p.amountCents)} by ${p.memberName}?`)) {
+      adminWrite(() => deleteDoc(doc(db, 'groups', gid, 'contributions', id)), 'Removed pending payment', `${p.memberName} – ${groupName(gid)}`, money(p.amountCents), 'Payment removed');
+    }
+  },
+  async newAnn() {
+    const v = await formDialog('New announcement', [{ name: 'title', label: 'Title' }, { name: 'message', label: 'Message', type: 'textarea' }], 'Publish');
+    if (v) adminWrite(() => addDoc(collection(db, 'announcements'), { title: v.title.trim(), message: v.message.trim(), active: true, createdAt: serverTimestamp(), createdBy: auth.currentUser.email }),
+      'Published announcement', v.title, v.message, 'Announcement published – visible in the app now');
+  },
+  async editAnn(id) {
+    const a = S.announcements.find((x) => x.id === id);
+    const v = await formDialog('Edit announcement', [{ name: 'title', label: 'Title', value: a.title }, { name: 'message', label: 'Message', type: 'textarea', value: a.message }]);
+    if (v) adminWrite(() => updateDoc(doc(db, 'announcements', id), { title: v.title.trim(), message: v.message.trim() }), 'Edited announcement', v.title, v.message);
+  },
+  async toggleAnn(id) {
+    const a = S.announcements.find((x) => x.id === id);
+    adminWrite(() => updateDoc(doc(db, 'announcements', id), { active: !a.active }), a.active ? 'Hid announcement' : 'Showed announcement', a.title, '');
+  },
+  async delAnn(id) {
+    const a = S.announcements.find((x) => x.id === id);
+    if (confirm(`Delete announcement "${a.title}"?`)) adminWrite(() => deleteDoc(doc(db, 'announcements', id)), 'Deleted announcement', a.title, '', 'Deleted');
+  },
+};
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-act]');
+  if (b) actions[b.dataset.act](b.dataset.id, b.dataset.gid);
+});
+$('newAnnouncement').onclick = () => actions.newAnn();
+$('settingsForm').onsubmit = (e) => {
+  e.preventDefault();
+  const cfg = { maintenance: $('setMaintenance').value === 'true', maintenanceMessage: $('setMaintenanceMsg').value.trim(), supportPhone: $('setSupport').value.trim(), updatedAt: serverTimestamp(), updatedBy: auth.currentUser.email };
+  adminWrite(() => setDoc(doc(db, 'config', 'app'), cfg, { merge: true }), 'Updated app settings', 'config/app',
+    `maintenance=${cfg.maintenance}, message=${cfg.maintenanceMessage}`, 'Settings saved – the app updates instantly');
+};
+['userSearch', 'groupSearch', 'paySearch', 'payStatus', 'payGroup', 'reqType', 'reqStatus', 'auditSearch'].forEach((id) => $(id).addEventListener('input', render));
+$('tabs').onclick = (e) => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  tab = b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('active', x === b));
+  document.querySelectorAll('[data-view]').forEach((v) => v.classList.toggle('hidden', v.dataset.view !== tab));
+  render();
+};
+
+/* ---------- role-gated login (Custom Claim admin: true) ---------- */
+$('loginForm').onsubmit = async (e) => {
+  e.preventDefault(); $('loginError').textContent = '';
+  try { await signInWithEmailAndPassword(auth, $('email').value.trim(), $('password').value); }
+  catch (err) { $('loginError').textContent = err.code === 'auth/invalid-credential' ? 'Wrong email or password.' : (err.code || err.message); }
+};
+$('logout').onclick = () => signOut(auth);
+
+onAuthStateChanged(auth, async (user) => {
+  stopListening();
+  if (!user) { $('app').classList.add('hidden'); $('login').classList.remove('hidden'); return; }
+  const token = await user.getIdTokenResult(true); // refresh so a newly granted claim is seen
+  if (token.claims.admin !== true) {
+    await signOut(auth);
+    $('loginError').textContent = 'This account is not an administrator.';
+    return;
+  }
+  $('who').textContent = user.email;
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  listen();
+});
+</script>
+</body>
+</html>
