@@ -1,0 +1,14 @@
+{
+  "name": "sikhwama-api",
+  "description": "Sikhwama JavaScript backend (Node.js API on Vercel, connected to Firebase)",
+  "private": true,
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}
